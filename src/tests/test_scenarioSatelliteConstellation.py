@@ -28,8 +28,9 @@ import inspect
 import os
 import sys
 
+import numpy as np
 import pytest
-from Basilisk.utilities import macros, simHelpers
+from Basilisk.utilities import macros, orbitalMotion, simHelpers
 
 # Get current file path
 filename = inspect.getframeinfo(inspect.currentframe()).filename
@@ -73,3 +74,34 @@ def test_bskAttitudePointing(show_plots):
     # each test method requires a single assert method to be called
     # this check below just makes sure no sub-test failures were found
     assert testFailCount < 1, testMessages
+
+
+@pytest.mark.scenarioTest
+@pytest.mark.parametrize("F", [1, 2])
+def test_walkerPhasing(monkeypatch, F):
+    """
+    Check that satellites in adjacent planes are offset by ``F * 360 / T`` degrees.
+
+    The orbit elements are recorded as the scenario places each satellite.
+
+    :param monkeypatch: pytest fixture used to record the orbit elements
+    :param F: Walker phasing parameter
+    """
+    T = 6  # number of satellites
+    P = 3  # number of orbit planes
+    S = T // P  # number of satellites per plane
+    latitudeArguments = []  # [deg]
+    elem2rv = orbitalMotion.elem2rv
+
+    def recordElements(mu, elements):
+        latitudeArguments.append((elements.omega + elements.f) * macros.R2D)
+        return elem2rv(mu, elements)
+
+    monkeypatch.setattr(orbitalMotion, "elem2rv", recordElements)
+    scenarioSatelliteConstellation.run(False,
+                                       29994000,  # [m] semi-major axis
+                                       56.0 * macros.D2R,  # [rad] orbit inclination
+                                       T, P, F)
+
+    firstInPlane = np.array(latitudeArguments).reshape(P, S)[:, 0]  # [deg]
+    np.testing.assert_allclose(np.diff(firstInPlane), F * 360.0 / T, atol=1e-9)
