@@ -1,0 +1,1 @@
+- Fixed :ref:`scenarioSatelliteConstellation` to offset satellites in adjacent planes by ``F * 360 / T`` degrees, as the Walker notation defines, instead of ``F`` degrees (issue #1794).
