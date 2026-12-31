@@ -36,7 +36,7 @@ planes at a chosen inclination. Walker constellation layouts are fully specified
     * i = inclination angle
     * T = total number of satellites in the constellation
     * P = numer of orbit planes evenly spaced in node angle
-    * F = relative spacing between satellites in adjacent orbit planes
+    * F = relative spacing between satellites in adjacent orbit planes, in units of 360/T degrees
 
 In order to simulate the constellation a semi-major axis 'a' is also specified as an input. The total number of satellites T must
 be specified as an integer multiple of the number of planes P. The relative spacing F must be an integer between 0 and (P-1).
@@ -199,7 +199,7 @@ def run(show_plots, a, i, T, P, F):
         # setup the orbit using classical orbit elements
         RAAN = delta_RAAN * np.floor(i/S)
         oe.Omega = RAAN * macros.D2R
-        oe.omega = F * np.floor(i/S) * macros.D2R
+        oe.omega = F * PU * np.floor(i/S) * macros.D2R
         oe.f = delta_nu * np.mod(i,S) * macros.D2R
         rN, vN = orbitalMotion.elem2rv(mu, oe)
         scList[i].hub.r_CN_NInit = rN  # [m]
